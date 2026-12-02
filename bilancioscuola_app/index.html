@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BilancioScuola — Bilancio Civilistico, Indici & Contabilità Analitica</title>
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-logo">🏛️</div>
+      <div>
+        <div class="topbar-title">BilancioScuola</div>
+        <div class="topbar-sub">Bilancio Civilistico (Artt. 2424–2427 c.c.), Analisi per Indici & Co.An.</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="top-user-pill" class="pill-light hidden"></span>
+      <a href="https://contascuola-app.vercel.app/" target="_blank" rel="noopener" class="btn btn-ghost-light btn-sm">📒 ContaScuola ↗</a>
+      <a href="https://hotelscuolaapp.vercel.app/" target="_blank" rel="noopener" class="btn btn-ghost-light btn-sm">🏨 HotelScuola ↗</a>
+      <button id="btn-nav-docente" class="btn btn-ghost-light btn-sm">🎓 Docente</button>
+      <button id="btn-logout" class="btn btn-ghost-light btn-sm hidden">🚪 Esci</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="db-status-banner" class="warn-banner hidden"></div>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 1: ACCESSO PRIVACY-BY-DESIGN                                -->
+    <!-- ================================================================ -->
+    <section id="view-auth" class="auth-wrap">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🏛️ Accesso Laboratorio di Bilancio & Co.An.</h2>
+          <span class="badge badge-ok">GDPR Privacy-by-Design</span>
+        </div>
+        <div class="privacy-banner">
+          <span style="font-size:1.3rem;">🔒</span>
+          <div>
+            <strong>Collegato nativamente a ContaScuola (zero account personali).</strong><br />
+            Inserisci gli stessi <strong>Codice Classe</strong> e <strong>Codice Studente</strong> che usi su ContaScuola per importare in tempo reale i saldi della tua azienda, oppure esercitati sui <strong>3 Casi d'Esame</strong> precaricati.
+          </div>
+        </div>
+        <form id="form-login">
+          <div class="field">
+            <label for="inp-classe">Codice Classe</label>
+            <input id="inp-classe" type="text" required placeholder="Es. DEVITI-3A" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="inp-studente">Codice Studente</label>
+            <input id="inp-studente" type="text" required placeholder="Es. 3A-07" autocomplete="off" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">
+            🚀 Accedi a BilancioScuola
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 2: WORKSPACE PRINCIPALE (4 MODULI)                          -->
+    <!-- ================================================================ -->
+    <section id="view-app" class="hidden">
+      <!-- Barra Selezione Sorgente Dati (ContaScuola Live o Caso d'Esame) -->
+      <div class="card" style="padding:14px 18px;">
+        <div class="form-grid" style="align-items:end;">
+          <div class="field" style="margin:0;">
+            <label for="sel-source">Sorgente Dati (Azienda ContaScuola o Caso d'Esame)</label>
+            <select id="sel-source"></select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="sel-anno">Esercizio Contabile</label>
+            <select id="sel-anno">
+              <option value="2026" selected>Esercizio 2026 (confronto 2025)</option>
+              <option value="2027">Esercizio 2027 (confronto 2026)</option>
+              <option value="TUTTI">Tutti gli anni cumulati</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="sel-formato">Schema Bilancio Civilistico</label>
+            <select id="sel-formato">
+              <option value="ordinario">Bilancio Ordinario (Artt. 2424–2425 c.c.)</option>
+              <option value="abbreviato">Bilancio Abbreviato (Art. 2435-bis c.c.)</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;">
+            <button id="btn-sync-cs" class="btn btn-outline btn-sm" title="Ricarica operazioni live da ContaScuola">🔄 Aggiorna</button>
+            <button id="btn-export-xls" class="btn btn-outline btn-sm" title="Esporta Bilancio e Indici in Excel">📊 Excel</button>
+            <button id="btn-export-csv" class="btn btn-outline btn-sm" title="Esporta Bilancio e Indici in CSV">📄 CSV</button>
+            <button id="btn-save-cloud" class="btn btn-accent btn-sm">💾 Salva Cloud</button>
+            <button id="btn-print-fascicolo" class="btn btn-primary btn-sm">🖨️ Stampa PDF</button>
+          </div>
+        </div>
+        <div id="source-meta-bar" style="font-size:0.79rem;color:var(--muted);margin-top:8px;"></div>
+      </div>
+
+      <!-- Tabs Navigazione -->
+      <nav class="tabs-bar" id="main-tabs">
+        <button class="tab-btn active" data-tab="bilancio">🏛️ 1. Bilancio (2424–2425)</button>
+        <button class="tab-btn" data-tab="nota">📑 2. Nota Integrativa</button>
+        <button class="tab-btn" data-tab="indici">📊 3. Riclassif. & Indici</button>
+        <button class="tab-btn" data-tab="coan">📐 4. Co.An.</button>
+        <button class="tab-btn" data-tab="rendiconto">💧 5. Rendiconto OIC 10</button>
+        <button class="tab-btn" data-tab="esg">🌿 6. Bilancio ESG</button>
+        <button class="tab-btn" data-tab="principi">📚 7. Principi & Postulati</button>
+      </nav>
+
+      <!-- TAB 1: BILANCIO CIVILISTICO -->
+      <div id="tab-bilancio" class="tab-panel">
+        <div id="bil-kpis" class="kpi-grid"></div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📋 Stato Patrimoniale — Art. 2424 c.c.</h3>
+            <span id="bil-quad-badge" class="badge badge-ok">⚖️ Quadratura OK</span>
+          </div>
+          <div class="split-2">
+            <div>
+              <h4 style="margin:0 0 8px;color:var(--brand);">ATTIVO</h4>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Voce Art. 2424 c.c.</th><th class="num" id="th-sp-a-n">Es. N</th><th class="num" id="th-sp-a-n1">Es. N-1</th></tr></thead>
+                  <tbody id="sp-attivo-body"></tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <h4 style="margin:0 0 8px;color:var(--brand);">PASSIVO E PATRIMONIO NETTO</h4>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Voce Art. 2424 c.c.</th><th class="num" id="th-sp-p-n">Es. N</th><th class="num" id="th-sp-p-n1">Es. N-1</th></tr></thead>
+                  <tbody id="sp-passivo-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📈 Conto Economico Scalare — Art. 2425 c.c.</h3>
+            <span class="badge badge-info">Valore e Costi della Produzione</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Voce Art. 2425 c.c.</th><th class="num" id="th-ce-n">Es. N</th><th class="num" id="th-ce-n1">Es. N-1</th><th class="num">Var. %</th></tr></thead>
+              <tbody id="ce-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🔗 Tabella di Raccordo (Conti ContaScuola → Voci Civilistiche)</h3>
+            <span id="raccordo-count" class="badge badge-neutral">0 conti</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Conto Co.Ge.</th><th class="num">Totale Dare</th><th class="num">Totale Avere</th><th class="num">Saldo</th><th>Destinazione Civilistica</th></tr></thead>
+              <tbody id="raccordo-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: NOTA INTEGRATIVA (Art. 2427 c.c.) -->
+      <div id="tab-nota" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">📑 Nota Integrativa — Art. 2427 c.c.</h3>
+              <small style="color:var(--muted);">Le tabelle numeriche sono generate automaticamente dal bilancio; completa e personalizza i commenti discorsivi.</small>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btn-nota-autofill" class="btn btn-outline btn-sm">✨ Genera Bozza Automatica</button>
+              <button id="btn-nota-save" class="btn btn-accent btn-sm">💾 Salva Nota Integrativa</button>
+            </div>
+          </div>
+
+          <div id="nota-tabelle-auto" style="margin-bottom:16px;"></div>
+
+          <div class="split-2">
+            <div class="field">
+              <label for="ni-criteri">1. Criteri di valutazione applicati (Art. 2426 c.c.)</label>
+              <textarea id="ni-criteri" rows="4" placeholder="Descrivi i criteri di valutazione di immobilizzazioni, rimanenze (FIFO/LIFO/CMP), crediti e debiti..."></textarea>
+            </div>
+            <div class="field">
+              <label for="ni-immob">2. Movimenti delle Immobilizzazioni & Ammortamenti (Art. 2427 n. 2)</label>
+              <textarea id="ni-immob" rows="4" placeholder="Commenta costo storico, aliquote di ammortamento, fondi accumulati e valore netto contabile..."></textarea>
+            </div>
+            <div class="field">
+              <label for="ni-crediti-debiti">3. Composizione Crediti, Debiti > 12 mesi e Ratei/Risconti (Art. 2427 n. 6–7)</label>
+              <textarea id="ni-crediti-debiti" rows="4" placeholder="Indica le scadenze oltre l'esercizio successivo (es. mutui passivi), fondo svalutazione crediti e ratei/risconti..."></textarea>
+            </div>
+            <div class="field">
+              <label for="ni-pn">4. Composizione e Variazioni del Patrimonio Netto (Art. 2427 n. 4–7-bis)</label>
+              <textarea id="ni-pn" rows="4" placeholder="Dettaglia Capitale sociale, Riserva legale (Art. 2430 c.c.), riserve disponibili e risultato d'esercizio..."></textarea>
+            </div>
+            <div class="field">
+              <label for="ni-personale">5. Personale dipendente e Trattamento di Fine Rapporto (Art. 2427 n. 15)</label>
+              <textarea id="ni-personale" rows="4" placeholder="Indica numero medio di dipendenti, costo del lavoro e movimentazione del Fondo TFR (Art. 2120 c.c.)..."></textarea>
+            </div>
+            <div class="field">
+              <label for="ni-destinazione">6. Proposta di Destinazione Utile o Copertura Perdita (Art. 2427 n. 22-septies)</label>
+              <textarea id="ni-destinazione" rows="4" placeholder="Indica la proposta dell'organo amministrativo per l'accantonamento a Riserva legale (5%) e la distribuzione/rinvio..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: RICLASSIFICAZIONE & ANALISI PER INDICI -->
+      <div id="tab-indici" class="tab-panel hidden">
+        <!-- Parametri Riclassificazione -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">⚙️ Parametri Finanziari per Riclassificazione</h3>
+            <small style="color:var(--muted);">Modifica le scadenze oltre 12 mesi e la quota di utile distribuita per vedere l'effetto immediato sugli indici.</small>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label for="par-cred12">Crediti oltre 12 mesi (€)</label><input id="par-cred12" type="number" step="100" min="0" value="0" /></div>
+            <div class="field"><label for="par-deb12">Debiti oltre 12 mesi / Mutui (€)</label><input id="par-deb12" type="number" step="100" min="0" value="0" /></div>
+            <div class="field"><label for="par-tfr-breve">Quota TFR in liquidazione a breve (€)</label><input id="par-tfr-breve" type="number" step="100" min="0" value="0" /></div>
+            <div class="field"><label for="par-dividendi">Utile destinato a Dividendi/Soci (€)</label><input id="par-dividendi" type="number" step="100" min="0" value="0" /></div>
+            <div class="field"><label for="par-dipendenti">Numero medio Dipendenti</label><input id="par-dipendenti" type="number" step="1" min="1" value="10" /></div>
+          </div>
+        </div>
+
+        <!-- SP Riclassificato + Grafico Impieghi vs Fonti -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🏦 Stato Patrimoniale Riclassificato (Criterio Finanziario)</h3>
+          </div>
+          <div id="sp-riclass-table"></div>
+          <div id="sp-riclass-bars" class="bar-compare"></div>
+        </div>
+
+        <!-- CE Riclassificato (Valore Aggiunto / Costo del Venduto) -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📊 Conto Economico Riclassificato</h3>
+            <div style="display:flex;gap:6px;">
+              <button id="btn-ce-va" class="btn btn-primary btn-sm">A Valore Aggiunto</button>
+              <button id="btn-ce-cv" class="btn btn-outline btn-sm">A Ricavi e Costo del Venduto</button>
+            </div>
+          </div>
+          <div id="ce-riclass-table"></div>
+        </div>
+
+        <!-- Cruscotto Indici & Margini -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🧭 Cruscotto Analisi per Indici & Margini</h3>
+          </div>
+          <h4 style="margin:0 0 8px;color:var(--brand);">1. Indici di Redditività & Effetto Leva Finanziaria</h4>
+          <div id="indici-redd-grid" class="ratio-grid" style="margin-bottom:16px;"></div>
+
+          <h4 style="margin:0 0 8px;color:var(--brand);">2. Margini e Indici Patrimoniali / Finanziari</h4>
+          <div id="indici-fin-grid" class="ratio-grid" style="margin-bottom:16px;"></div>
+
+          <h4 style="margin:0 0 8px;color:var(--brand);">3. Indici di Produttività & Rotazione</h4>
+          <div id="indici-prod-grid" class="ratio-grid"></div>
+        </div>
+
+        <!-- Relazione di Commento + Tutor AI -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">✍️ Relazione di Analisi & Revisione Guidata (Stile Seconda Prova)</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btn-ai-review" class="btn btn-primary btn-sm">🤖 Chiedi Revisione Guidata</button>
+              <button id="btn-rel-save" class="btn btn-accent btn-sm">💾 Salva Relazione</button>
+            </div>
+          </div>
+          <div id="ai-review-box" class="info-banner hidden" style="white-space:pre-wrap;"></div>
+          <div class="field">
+            <label for="rel-indici-text">Commento critico sullo stato di salute economica, finanziaria e patrimoniale dell'azienda</label>
+            <textarea id="rel-indici-text" rows="5" placeholder="Analizza ROE, ROI, effetto leva finanziaria (ROI vs ROD), solidità patrimoniale (Margini di struttura, Leverage) e liquidità (PCN, Quick Ratio), proponendo azioni di miglioramento..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: CONTABILITA' ANALITICA (Co.An.) -->
+      <div id="tab-coan" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">📐 1. Direct Costing vs Full Costing (Riparto Costi Indiretti)</h3>
+              <small style="color:var(--muted);">Confronta Margine di Contribuzione di 1° e 2° livello e configura il riparto dei costi comuni tra linee o reparti.</small>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="btn-coan-preset-ind" class="btn btn-outline btn-sm">🏭 Preset Industriale</button>
+              <button id="btn-coan-preset-hot" class="btn btn-outline btn-sm">🏨 Preset Hotel/Resort</button>
+              <button id="btn-coan-save" class="btn btn-accent btn-sm">💾 Salva Co.An.</button>
+            </div>
+          </div>
+          <div class="form-grid" style="margin-bottom:10px;">
+            <div class="field">
+              <label for="coan-costi-comuni">Costi Fissi Comuni / Indiretti da ripartire (€)</label>
+              <input id="coan-costi-comuni" type="number" step="100" value="48000" />
+            </div>
+            <div class="field">
+              <label for="coan-base-riparto">Base di Riparto Costi Indiretti (Full Costing)</label>
+              <select id="coan-base-riparto">
+                <option value="ore">Ore Manodopera / Lavoro diretto</option>
+                <option value="ricavi">Ricavi di vendita</option>
+                <option value="costi_var">Costi variabili diretti</option>
+              </select>
+            </div>
+          </div>
+          <div id="coan-dc-editor"></div>
+          <div id="coan-dc-results" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📈 2. Break-Even Analysis (Diagramma di Redditività Interattivo)</h3>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label for="bep-cf">Costi Fissi Totali — CF (€)</label><input id="bep-cf" type="number" step="100" value="120000" /></div>
+            <div class="field"><label for="bep-p">Prezzo di Vendita Unitario — p (€)</label><input id="bep-p" type="number" step="1" value="80" /></div>
+            <div class="field"><label for="bep-cv">Costo Variabile Unitario — cv (€)</label><input id="bep-cv" type="number" step="1" value="50" /></div>
+            <div class="field"><label for="bep-qmax">Capacità Produttiva Massima — Qmax</label><input id="bep-qmax" type="number" step="100" value="6000" /></div>
+            <div class="field"><label for="bep-qatt">Quantità Venduta / Obiettivo — Q</label><input id="bep-qatt" type="number" step="100" value="5000" /></div>
+          </div>
+          <div id="bep-kpis" class="kpi-grid" style="margin-top:10px;"></div>
+          <div id="bep-svg-wrap" style="background:var(--surface-soft);border:1px solid var(--border);border-radius:12px;padding:12px;overflow-x:auto;"></div>
+        </div>
+
+        <div class="split-2">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🎯 3. Analisi degli Scostamenti (Budget vs Consuntivo)</h3>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="sco-v-std">Volume Produzione Budget</label><input id="sco-v-std" type="number" value="1000" /></div>
+              <div class="field"><label for="sco-v-eff">Volume Produzione Effettivo</label><input id="sco-v-eff" type="number" value="1100" /></div>
+              <div class="field"><label for="sco-q-std">Qtà Materia / Unità (Standard)</label><input id="sco-q-std" type="number" step="0.1" value="2.0" /></div>
+              <div class="field"><label for="sco-q-eff">Qtà Materia / Unità (Effettiva)</label><input id="sco-q-eff" type="number" step="0.1" value="2.1" /></div>
+              <div class="field"><label for="sco-p-std">Prezzo Standard Materia (€)</label><input id="sco-p-std" type="number" step="0.1" value="15.0" /></div>
+              <div class="field"><label for="sco-p-eff">Prezzo Effettivo Materia (€)</label><input id="sco-p-eff" type="number" step="0.1" value="14.5" /></div>
+            </div>
+            <div id="sco-results"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">⚖️ 4. Analisi Differenziale — Make or Buy</h3>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="mob-q">Quantità Annua Fabbisogno</label><input id="mob-q" type="number" value="5000" /></div>
+              <div class="field"><label for="mob-cv">Costo Variabile Interno / unità (€)</label><input id="mob-cv" type="number" step="0.1" value="18.5" /></div>
+              <div class="field"><label for="mob-cf-elim">Costi Fissi Eliminabili (cessanti) (€)</label><input id="mob-cf-elim" type="number" step="100" value="15000" /></div>
+              <div class="field"><label for="mob-p-buy">Prezzo Acquisto Fornitore / unità (€)</label><input id="mob-p-buy" type="number" step="0.1" value="20.5" /></div>
+              <div class="field"><label for="mob-extra-buy">Costi Accessori Acquisto (trasporto/contr.) (€)</label><input id="mob-extra-buy" type="number" step="100" value="2000" /></div>
+            </div>
+            <div id="mob-results"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: RENDICONTO FINANZIARIO (OIC 10 — METODO INDIRETTO) -->
+      <div id="tab-rendiconto" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">💧 Rendiconto Finanziario — Art. 2425-ter c.c. &amp; OIC 10 (Metodo Indiretto)</h3>
+              <small style="color:var(--muted);">Calcolato automaticamente dalle variazioni patrimoniali (Es. N vs Es. N-1) e rettifiche non monetarie. Ogni importo è modificabile per simulazioni didattiche.</small>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btn-rend-auto" class="btn btn-outline btn-sm">🔄 Rigenera da SP/CE</button>
+              <button id="btn-rend-save" class="btn btn-accent btn-sm">💾 Salva su Cloud</button>
+            </div>
+          </div>
+          <div id="rend-kpis" class="kpi-grid"></div>
+          <div id="rend-quad-banner" style="margin-bottom:14px;"></div>
+          <div id="rend-tables"></div>
+        </div>
+      </div>
+
+      <!-- TAB 6: RENDICONTO SOCIALE E AMBIENTALE (ESG / CSRD) -->
+      <div id="tab-esg" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🌿 Rendiconto Sociale e Ambientale — ESG / Direttiva CSRD</h3>
+              <small style="color:var(--muted);">Monitora gli impatti Environmental (E), Social (S) e Governance (G) con confronto anno N vs N-1, obiettivi e analisi guidata.</small>
+            </div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
+              <select id="sel-esg-settore" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.82rem;">
+                <option value="generale">🏪 Commercio / Generale</option>
+                <option value="turismo">🏨 Turismo &amp; Hospitality</option>
+                <option value="agricoltura">🌾 Agricoltura &amp; Agriturismo</option>
+                <option value="industria">🏭 Industriale / Manifatturiero</option>
+              </select>
+              <button id="btn-esg-reset" class="btn btn-outline btn-sm">🔄 Carica Template</button>
+              <button id="btn-esg-add" class="btn btn-outline btn-sm">➕ Nuovo KPI</button>
+              <button id="btn-esg-ai" class="btn btn-primary btn-sm">🤖 Analisi ESG</button>
+              <button id="btn-esg-save" class="btn btn-accent btn-sm">💾 Salva ESG</button>
+            </div>
+          </div>
+          <div id="esg-kpis" class="kpi-grid"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;" id="esg-filter-bar">
+            <button class="btn btn-primary btn-sm" data-esg-dim="ALL">🌍 Tutti (E+S+G)</button>
+            <button class="btn btn-outline btn-sm" data-esg-dim="E">🌿 Environmental (E)</button>
+            <button class="btn btn-outline btn-sm" data-esg-dim="S">👥 Social (S)</button>
+            <button class="btn btn-outline btn-sm" data-esg-dim="G">⚖️ Governance (G)</button>
+          </div>
+          <div id="esg-ai-box" class="info-banner hidden" style="white-space:pre-wrap;"></div>
+          <div id="esg-table-wrap"></div>
+        </div>
+      </div>
+
+      <!-- TAB 7: PRINCIPI & POSTULATI DI REDAZIONE DEL BILANCIO -->
+      <div id="tab-principi" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🏛️ 1. Gerarchia delle Fonti &amp; Clausola Generale (Art. 2423 c.c.)</h3>
+              <small style="color:var(--muted);">Quadro normativo completo per la redazione del Bilancio d'Esercizio (Codice Civile, OIC, IAS/IFRS, CSRD).</small>
+            </div>
+            <span class="badge badge-info">Artt. 2423 – 2426 c.c. · OIC 11</span>
+          </div>
+          <div id="principi-piramide" class="piramide-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">⚖️ 2. I 6 Postulati (Principi di Redazione) — Art. 2423-bis c.c. &amp; OIC 11</h3>
+              <small style="color:var(--muted);">Ogni postulato include riferimento normativo, esempio pratico d'esame e verifica operativa.</small>
+            </div>
+          </div>
+          <div id="principi-postulati" class="postulato-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🔎 3. Verifica Live dei Postulati sul Bilancio Caricato</h3>
+            <span id="principi-diag-badge" class="badge badge-ok">Diagnostica attiva</span>
+          </div>
+          <div id="principi-diag-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📏 4. Tabella Sinottica dei Criteri di Valutazione (Art. 2426 c.c.)</h3>
+          </div>
+          <div id="principi-criteri-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🎓 5. Mini-Quiz di Autovalutazione — Principi &amp; Postulati (Stile Verifica ITE)</h3>
+              <small style="color:var(--muted);">Rispondi alle 8 domande e verifica subito il punteggio con le spiegazioni normative.</small>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span id="quiz-score-badge" class="badge badge-neutral">0 / 8 risposte</span>
+              <button id="btn-quiz-reset" class="btn btn-outline btn-sm">🔄 Ripeti Quiz</button>
+            </div>
+          </div>
+          <div id="principi-quiz-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 3: CONSOLE DOCENTE (PROTETTA DA PIN)                        -->
+    <!-- ================================================================ -->
+    <section id="view-docente" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🎓 Console Docente — Monitoraggio Bilanci & Analisi di Classe</h2>
+            <small style="color:var(--muted);">Verifica i bilanci civilistici, gli indici ROE/ROI/Leverage, le Note Integrative e le analisi Co.An. della classe.</small>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input id="doc-classe-inp" type="text" placeholder="DEVITI-3A" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;width:150px;" />
+            <button id="btn-doc-load" class="btn btn-primary btn-sm">🔄 Carica Classe</button>
+            <button id="btn-doc-csv" class="btn btn-outline btn-sm">📥 Esporta CSV</button>
+            <button id="btn-doc-back" class="btn btn-outline btn-sm">← Torna all'App</button>
+          </div>
+        </div>
+        <div id="doc-kpis" class="kpi-grid"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Studente</th>
+                <th>Azienda / Caso</th>
+                <th>Anno</th>
+                <th class="num">Tot. Attivo</th>
+                <th class="num">Utile</th>
+                <th class="num">ROE %</th>
+                <th class="num">ROI %</th>
+                <th class="num">Leverage</th>
+                <th>Nota Int.</th>
+                <th>Relazione</th>
+              </tr>
+            </thead>
+            <tbody id="doc-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden"><div class="modal-box" id="modal-content"></div></div>
+  <div id="areaStampaFascicolo"></div>
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/mapping_civilistico.js"></script>
+  <script src="/moduli_avanzati.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
