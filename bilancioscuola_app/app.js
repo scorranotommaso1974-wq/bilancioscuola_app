@@ -1538,6 +1538,26 @@
     wireEvents();
     checkHealth();
     try {
+      const qs = new URLSearchParams(window.location.search);
+      const qCls = (qs.get('classe') || '').trim().toUpperCase();
+      const qStu = (qs.get('studente') || '').trim().toUpperCase();
+      const qAnno = (qs.get('anno') || '').trim();
+      if (qCls && qStu) {
+        state.codiceClasse = qCls;
+        state.codiceStudente = qStu;
+        if (qAnno && ['2026', '2027', 'TUTTI'].includes(qAnno)) {
+          state.selectedAnno = qAnno;
+          $('sel-anno').value = qAnno;
+        }
+        $('inp-classe').value = qCls;
+        $('inp-studente').value = qStu;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ codiceClasse: qCls, codiceStudente: qStu }));
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+        await loadWorkspace();
+        return;
+      }
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const s = JSON.parse(raw);
