@@ -1,0 +1,17 @@
+{
+  "name": "BilancioScuola — Bilancio Civilistico, Indici & Co.An.",
+  "short_name": "BilancioScuola",
+  "description": "Applicazione didattica collegata a ContaScuola per Stato Patrimoniale Art. 2424, Conto Economico Art. 2425, Nota Integrativa Art. 2427, Analisi per Indici e Contabilità Analitica.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#1e3a8a",
+  "lang": "it-IT",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%231e3a8a'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='70'%3E%F0%9F%8F%9B%EF%B8%8F%3C/text%3E%3C/svg%3E",
+      "sizes": "128x128",
+      "type": "image/svg+xml"
+    }
+  ]
+}
